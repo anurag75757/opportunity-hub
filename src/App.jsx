@@ -882,18 +882,39 @@ const handleSubmission = async (e) => {
               </div>
             </div>
 
-            {filteredOpps.length === 0 ? (
-              <div className="text-center py-20 bg-slate-900/40 border border-slate-800 rounded-2xl">
-                <Search className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-                <h3 className="text-lg font-semibold text-white mb-1">No matching opportunities found</h3>
-                <p className="text-slate-400 text-sm mb-4">Try clearing some filters or searching a different keyword.</p>
-                <button onClick={resetFilters} className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium">Reset All Filters</button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {filteredOpps.map((opp) => <OpportunityCard key={opp.id} opp={opp} />)}
-              </div>
-            )}
+            {dbLoading ? (
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    {Array.from({ length: 6 }).map((_, i) => (
+      <div
+        key={i}
+        className="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 animate-pulse space-y-4"
+      >
+        <div className="flex items-center justify-between">
+          <div className="h-10 w-10 rounded-xl bg-slate-800" />
+          <div className="h-6 w-20 rounded-full bg-slate-800" />
+        </div>
+        <div className="h-5 w-3/4 rounded bg-slate-800" />
+        <div className="h-4 w-1/2 rounded bg-slate-800" />
+        <div className="flex gap-2 pt-2">
+          <div className="h-6 w-24 rounded-full bg-slate-800" />
+          <div className="h-6 w-16 rounded-full bg-slate-800" />
+        </div>
+        <div className="h-10 w-full rounded-xl bg-slate-800 mt-4" />
+      </div>
+    ))}
+  </div>
+) : filteredOpps.length === 0 ? (
+  <div className="text-center py-20 bg-slate-900/40 border border-slate-800 rounded-2xl">
+    <Search className="w-10 h-10 text-slate-600 mx-auto mb-3" />
+    <h3 className="text-lg font-semibold text-white mb-1">No matching opportunities found</h3>
+    <p className="text-slate-400 text-sm mb-4">Try clearing some filters or searching a different keyword.</p>
+    <button onClick={resetFilters} className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium">Reset Filters</button>
+  </div>
+) : (
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    {filteredOpps.map((opp) => <OpportunityCard key={opp.id} opp={opp} />)}
+  </div>
+)}
           </div>
         )}
 
