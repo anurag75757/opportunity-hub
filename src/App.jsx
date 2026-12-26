@@ -373,7 +373,7 @@ export default function App() {
 
   const toggleSave = (id) => {
     setSavedIds((prev) => {
-      const exists = prev.includes(id);
+      const exists = prev?.includes(id);
       notify(exists ? 'Removed from saved opportunities' : 'Saved to your dashboard!');
       return exists ? prev.filter((x) => x !== id) : [...prev, id];
     });
@@ -416,12 +416,12 @@ export default function App() {
     return opportunities
       .filter((o) => {
         const q = searchQuery.toLowerCase();
-        const matchesSearch = !q || o.title.toLowerCase()?.includes(q) || o.organization.toLowerCase().includes(q) || o.category.toLowerCase().includes(q) || o.description.toLowerCase().includes(q);
+        const matchesSearch = !q || o.title.toLowerCase()?.includes(q) || o.organization.toLowerCase()?.includes(q) || o.category.toLowerCase()?.includes(q) || o.description.toLowerCase()?.includes(q);
         const matchesCat = filterCategory === 'All' || o.category === filterCategory;
         const matchesFee = filterFee === 'All' || o.fee === filterFee;
         const matchesMode = filterMode === 'All' || o.mode === filterMode;
         const matchesRegion = filterRegion === 'All' || o.region === filterRegion;
-        const matchesEdu = filterEducation === 'All' || o.education.includes(filterEducation);
+        const matchesEdu = filterEducation === 'All' || o.education?.includes(filterEducation);
         const matchesYear = filterYear === 'All' || o.academicYears?.includes(filterYear);
         const matchesSkill = filterSkill === 'All' || o.skillLevel === filterSkill;
         const matchesStatus = filterStatus === 'All' || o.status === filterStatus;
@@ -437,7 +437,7 @@ export default function App() {
   }, [opportunities, searchQuery, filterCategory, filterFee, filterMode, filterRegion, filterEducation, filterYear, filterSkill, filterStatus, filterCertOnly, filterPrizeOnly, sortBy]);
 
   const checkEligibility = (opp) => {
-    const eduMatch = opp.education.includes(profile.education);
+    const eduMatch = opp.education?.includes(profile.education);
     const yearMatch = opp.academicYears?.includes(profile.academicYear);
     if (eduMatch && yearMatch) return { label: 'Likely eligible', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30', icon: CheckCircle2 };
     if (eduMatch || yearMatch) return { label: 'Check eligibility', color: 'text-amber-400 bg-amber-500/10 border-amber-500/30', icon: AlertTriangle };
