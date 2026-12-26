@@ -27,7 +27,7 @@ async function fetchFromSources() {
           official_url: h.url,
           deadline: null,
           description: `Submission period: ${h.submission_period_dates || 'Check official link'}`,
-          status: 'pending',
+          status: 'approved',
         });
       }
     }
@@ -71,7 +71,7 @@ async function run() {
     process.exit(1);
   }
 
-  console.log(`Inserted ${newItems.length} new pending opportunities!`);
+  console.log(`Inserted ${newItems.length} new approved opportunities!`);
 }
 
 run();
