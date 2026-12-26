@@ -939,19 +939,19 @@ const handleSubmission = async (e) => {
                     <h2 className="text-white font-semibold text-lg mb-2">About This Opportunity</h2>
                     <p className="leading-relaxed">{selectedOpp.description}</p>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-950/60 border border-slate-800 rounded-2xl p-5">
-                    <div><span className="text-slate-500 block text-xs">Application Deadline</span><strong className="text-white">{selectedOpp.deadline}</strong></div>
-                    <div><span className="text-slate-500 block text-xs">Opening Date</span><strong className="text-white">{selectedOpp.openingDate}</strong></div>
-                    <div><span className="text-slate-500 block text-xs">Location / Mode</span><strong className="text-white">{selectedOpp.location} ({selectedOpp.mode})</strong></div>
-                    <div><span className="text-slate-500 block text-xs">Rewards / Benefits</span><strong className="text-white">{selectedOpp.stipendDetails}</strong></div>
-                    <div><span className="text-slate-500 block text-xs">Certificate</span><strong className="text-white">{selectedOpp.certificate ? 'Yes (check official details)' : 'No'}</strong></div>
-                    <div><span className="text-slate-500 block text-xs">Last Verified</span><strong className="text-white">{selectedOpp.lastVerified}</strong></div>
-                  </div>
-                  <div>
-                    <h2 className="text-white font-semibold text-lg mb-2">Eligibility Criteria</h2>
-                    <p className="mb-2">{selectedOpp.eligibility}</p>
-                    <p className="text-xs text-slate-500">Note: Final eligibility is always determined by the official organizer.</p>
-                  </div>
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-950/60 border border-slate-800 rounded-2xl p-5">
+  <div><span className="text-slate-500 block text-xs">Application Deadline</span><strong className="text-white">{selectedOpp.deadline || 'Check official site'}</strong></div>
+  <div><span className="text-slate-500 block text-xs">Category</span><strong className="text-white">{selectedOpp.category || 'Hackathon'}</strong></div>
+  <div><span className="text-slate-500 block text-xs">Location / Mode</span><strong className="text-white">{selectedOpp.mode || 'Online'}</strong></div>
+  <div><span className="text-slate-500 block text-xs">Fee / Cost</span><strong className="text-white">{selectedOpp.fee || 'Free'}</strong></div>
+  <div><span className="text-slate-500 block text-xs">Education Level</span><strong className="text-white">{selectedOpp.education_level || 'Open to all students'}</strong></div>
+  <div><span className="text-slate-500 block text-xs">Last Verified</span><strong className="text-white">{selectedOpp.created_at ? new Date(selectedOpp.created_at).toLocaleDateString() : 'Verified'}</strong></div>
+</div>
+<div>
+  <h2 className="text-white font-semibold text-lg mb-2">Eligibility Criteria</h2>
+  <p className="mb-2">{selectedOpp.eligibility || selectedOpp.education_level || 'Open to all students. Check the official site for full rules.'}</p>
+  <p className="text-xs text-slate-500">Note: Final eligibility is always determined by the official organizer.</p>
+</div>
                 </div>
               </div>
 
