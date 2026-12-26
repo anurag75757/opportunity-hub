@@ -916,17 +916,17 @@ const handleSubmission = async (e) => {
                   <span className="text-xs px-3 py-1 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20">{selectedOpp.category}</span>
                   <span className="text-xs px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">{selectedOpp.fee}</span>
                   <span className="text-xs px-3 py-1 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/20">{selectedOpp.mode}</span>
-                  <span className="text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">{selectedOpp.region}</span>
+                  <span className="text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">{selectedOpp.region || 'Global'}</span>
                 </div>
 
                 <div className="flex flex-wrap gap-3 mb-8 pb-8 border-b border-slate-800">
-                  <a href={selectedOpp.officialUrl} target="_blank" rel="noopener noreferrer" className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-semibold text-sm inline-flex items-center gap-2 transition">
+                  <a href={selectedOpp.official_url || selectedOpp.url || '#'} target="_blank" rel="noopener noreferrer" className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-semibold text-sm inline-flex items-center gap-2 transition">
                     Apply Now (Official Site) <ExternalLink className="w-4 h-4" />
                   </a>
                   <button onClick={() => toggleSave(selectedOpp.id)} className={`px-5 py-3 rounded-xl border text-sm font-medium inline-flex items-center gap-2 transition ${isSaved ? 'bg-blue-500/20 border-blue-500/40 text-blue-300' : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'}`}>
                     <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} /> {isSaved ? 'Saved' : 'Save Opportunity'}
                   </button>
-                  <button onClick={() => { navigator.clipboard?.writeText(selectedOpp.officialUrl); notify('Official link copied to clipboard!'); }} className="px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 text-sm inline-flex items-center gap-2">
+                  <button onClick={() => { navigator.clipboard?.writeText(selectedOpp.official_url); notify('Official link copied to clipboard!'); }} className="px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 text-sm inline-flex items-center gap-2">
                     <Share2 className="w-4 h-4" /> Share
                   </button>
                   <button onClick={() => setShowReportModal(true)} className="px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 hover:bg-rose-500/20 text-sm inline-flex items-center gap-2">
