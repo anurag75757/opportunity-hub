@@ -9,7 +9,13 @@ if (!supabaseUrl || !supabaseKey) {
 }
 
 const supabase = createClient(supabaseUrl, supabaseKey);
-
+function parseDeadline(dateRange) {
+  if (!dateRange || !dateRange.includes(' - ')) return null;
+  const endPart = dateRange.split(' - ')[1].trim();
+  const parsed = new Date(endPart);
+  if (isNaN(parsed)) return null;
+  return parsed.toISOString().split('T')[0]; // YYYY-MM-DD
+}
 // Starter feed sources (safe public JSON/API endpoints — easy to expand later)
 async function fetchFromSources() {
   const discovered = [];
@@ -25,7 +31,7 @@ async function fetchFromSources() {
           organization: h.organization_name?.trim() || 'Devpost',
           category: 'Hackathons & Competitions',
           official_url: h.url,
-          deadline: null,
+          deadline: parseDeadline(h.submission_period_dates),
           description: `Submission period: ${h.submission_period_dates || 'Check official link'}`,
           status: 'approved',
         });
