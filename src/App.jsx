@@ -7,6 +7,7 @@ import {
   User, LayoutDashboard, PlusCircle, Shield, Menu, X, ArrowRight,
   Sparkles, Globe, Users, Info, Trash2, Check
 } from 'lucide-react';
+import { supabase } from './supabaseClient';
 
 // --- DEMO DATASET (Clearly marked as Demo Data) ---
 const INITIAL_OPPORTUNITIES = [
@@ -289,6 +290,31 @@ export default function App() {
       return saved ? JSON.parse(saved) : INITIAL_OPPORTUNITIES;
     } catch { return INITIAL_OPPORTUNITIES; }
   });
+  const [dbLoading, setDbLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchOpportunities = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('opportunities')
+          .select('*')
+          .eq('status', 'approved')
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          console.error('Supabase fetch error:', error);
+        } else if (data && data.length > 0) {
+          setOpportunities(data);
+        }
+      } catch (err) {
+        console.error('Unexpected error:', err);
+      } finally {
+        setDbLoading(false);
+      }
+    };
+
+    fetchOpportunities();
+  }, []);
   const [savedIds, setSavedIds] = useState(() => {
     try {
       const saved = localStorage.getItem('oh_saved');
@@ -551,7 +577,17 @@ export default function App() {
           <CheckCircle2 className="w-4 h-4" /> {toast}
         </div>
       )}
-
+<div style={{
+  background: 'rgba(245, 158, 11, 0.15)',
+  borderBottom: '1px solid rgba(245, 158, 11, 0.3)',
+  color: '#fde68a',
+  textAlign: 'center',
+  fontSize: '0.875rem',
+  padding: '10px 16px',
+  width: '100%'
+}}>
+  🚧 <strong>Under Construction:</strong> We&apos;re upgrading Opportunity Hub to a live database. The site will be ready soon!
+</div>
       {/* Navbar */}
       <header className="sticky top-0 z-40 bg-[#060B18]/85 backdrop-blur-xl border-b border-slate-800/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
