@@ -372,12 +372,15 @@ export default function App() {
   };
 
   const toggleSave = (id) => {
-    setSavedIds((prev) => {
-      const exists = prev?.includes(id);
-      notify(exists ? 'Removed from saved opportunities' : 'Saved to your dashboard!');
-      return exists ? prev.filter((x) => x !== id) : [...prev, id];
-    });
-  };
+  setSavedIds((prev) => {
+    const list = Array.isArray(prev) ? prev : [];
+    const exists = list.includes(id);
+    const next = exists ? list.filter((x) => x !== id) : [...list, id];
+    try { localStorage.setItem('oh_saved', JSON.stringify(next)); } catch {}
+    notify(exists ? 'Removed from saved opportunities' : 'Saved to your dashboard!');
+    return next;
+  });
+};
 
   const openDetail = (id) => {
     setSelectedOppId(id);
