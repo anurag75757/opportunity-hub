@@ -53,7 +53,19 @@ async function run() {
     console.error('Failed to read existing URLs:', fetchError);
     process.exit(1);
   }
+const todayISO = new Date().toISOString().split('T')[0];
 
+  const { error: cleanupError } = await supabase
+    .from('opportunities')
+    .update({ status: 'expired' })
+    .lt('deadline', todayISO)
+    .eq('status', 'approved');
+
+  if (cleanupError) {
+    console.error('Error marking expired opportunities:', cleanupError);
+  } else {
+    console.log(`Marked opportunities with deadlines before ${todayISO} as expired`);
+  }
   const existingUrls = new Set((existing || []).map((r) => r.official_url));
   const newItems = items.filter((item) => !existingUrls.has(item.official_url));
 
