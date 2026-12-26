@@ -449,22 +449,42 @@ export default function App() {
     description: '', officialUrl: '', deadline: '', contactEmail: ''
   });
 
-  const handleSubmission = (e) => {
-    e.preventDefault();
-    if (!subForm.title || !subForm.organization || !subForm.officialUrl) {
-      notify('Please fill in required fields.');
-      return;
-    }
-    const newSub = {
-      id: `sub-${Date.now()}`,
-      ...subForm,
-      submittedAt: new Date().toISOString().split('T')[0],
-      status: 'Pending Review'
-    };
-    setSubmissions((prev) => [newSub, ...prev]);
-    setSubForm({ title: '', organization: '', category: 'Hackathons & Competitions', description: '', officialUrl: '', deadline: '', contactEmail: '' });
-    notify('Submitted for admin review! It will appear publicly once approved.');
-  };
+const handleSubmission = async (e) => {
+  e.preventDefault();
+  if (!subForm.title || !subForm.organization || !subForm.officialUrl) {
+    notify('Please fill in required fields.');
+    return;
+  }
+
+  const { error } = await supabase.from('opportunities').insert([
+    {
+      title: subForm.title,
+      organization: subForm.organization,
+      category: subForm.category,
+      official_url: subForm.officialUrl,
+      deadline: subForm.deadline || null,
+      description: subForm.description || null,
+      status: 'pending',
+    },
+  ]);
+
+  if (error) {
+    console.error('Supabase insert error:', error);
+    notify('Could not submit right now. Please try again.');
+    return;
+  }
+
+  setSubForm({
+    title: '',
+    organization: '',
+    category: 'Hackathons & Competitions',
+    description: '',
+    officialUrl: '',
+    deadline: '',
+    contactEmail: '',
+  });
+  notify('Submitted for admin review! It will appear publicly once approved.');
+};
 
   const approveSubmission = (sub) => {
     const newOpp = {
