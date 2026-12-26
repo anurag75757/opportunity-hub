@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import {
   Search, Compass, Trophy, BrainCircuit, Award, Briefcase, Cpu, Calendar,
   GraduationCap, ShieldCheck, Clock, MapPin, ExternalLink, Bookmark,
@@ -1120,6 +1121,7 @@ export default function App() {
           </div>
         </div>
       </footer>
+      <Analytics />
     </div>
   );
 }
