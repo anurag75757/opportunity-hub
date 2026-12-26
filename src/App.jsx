@@ -415,6 +415,13 @@ export default function App() {
   const filteredOpps = useMemo(() => {
     return opportunities
       .filter((o) => {
+        const today = new Date();
+today.setHours(0, 0, 0, 0);
+const endDateStr = o.deadline || (o.description?.includes(' - ') ? o.description.split(' - ')[1] : null);
+if (endDateStr) {
+  const endDate = new Date(endDateStr);
+  if (!isNaN(endDate) && endDate < today) return false;
+}
         const q = searchQuery.toLowerCase();
         const matchesSearch = !q || o.title.toLowerCase()?.includes(q) || o.organization.toLowerCase()?.includes(q) || o.category.toLowerCase()?.includes(q) || o.description.toLowerCase()?.includes(q);
         const matchesCat = filterCategory === 'All' || o.category === filterCategory;
