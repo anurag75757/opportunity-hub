@@ -1112,6 +1112,17 @@ export default function App() {
             <Compass className="w-4 h-4 text-blue-400" />
             <span className="font-semibold text-slate-300">OPPORTUNITY HUB</span> — Discover. Participate. Learn. Grow.
           </div>
+          <div className="text-slate-400">
+            Designed &amp; Built by{' '}
+            <a
+              href="https://github.com/anurag75757"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-400 hover:text-blue-300 font-medium transition"
+            >
+              Anurag
+            </a>
+          </div>
           <div className="flex flex-wrap gap-4">
             <button onClick={() => setPage('explore')} className="hover:text-slate-300">Explore</button>
             <button onClick={() => setPage('suggest')} className="hover:text-slate-300">Suggest an Opportunity</button>
