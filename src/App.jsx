@@ -578,7 +578,7 @@ const handleSubmission = async (e) => {
           </div>
 
           <div className="space-y-1.5 text-xs text-slate-400 mb-5">
-            <div className="flex items-center gap-2"><GraduationCap className="w-3.5 h-3.5 text-slate-500" /> <span>{opp.education.join(', ')}</span></div>
+            <div className="flex items-center gap-2"><GraduationCap className="w-3.5 h-3.5 text-slate-500" /> <span>{(opp.education || []).join(', ')}</span></div>
             <div className="flex items-center gap-2"><Clock className="w-3.5 h-3.5 text-slate-500" /> <span>Deadline: <strong className="text-slate-200">{opp.deadline}</strong></span></div>
           </div>
         </div>
