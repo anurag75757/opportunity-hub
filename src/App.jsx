@@ -410,7 +410,7 @@ export default function App() {
 
   const stats = useMemo(() => ({
     total: opportunities.length,
-    open: opportunities.filter((o) => o.status === 'Open').length,
+   open: opportunities.filter((o) => o.status === 'approved' || o.status === 'Open').length,
     freeResources: opportunities.filter((o) => o.fee === 'Free').length,
     closingSoon: opportunities.filter((o) => o.status === 'Closing Soon').length
   }), [opportunities]);
