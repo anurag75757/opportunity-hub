@@ -416,13 +416,13 @@ export default function App() {
     return opportunities
       .filter((o) => {
         const q = searchQuery.toLowerCase();
-        const matchesSearch = !q || o.title.toLowerCase().includes(q) || o.organization.toLowerCase().includes(q) || o.category.toLowerCase().includes(q) || o.description.toLowerCase().includes(q);
+        const matchesSearch = !q || o.title.toLowerCase()?.includes(q) || o.organization.toLowerCase().includes(q) || o.category.toLowerCase().includes(q) || o.description.toLowerCase().includes(q);
         const matchesCat = filterCategory === 'All' || o.category === filterCategory;
         const matchesFee = filterFee === 'All' || o.fee === filterFee;
         const matchesMode = filterMode === 'All' || o.mode === filterMode;
         const matchesRegion = filterRegion === 'All' || o.region === filterRegion;
         const matchesEdu = filterEducation === 'All' || o.education.includes(filterEducation);
-        const matchesYear = filterYear === 'All' || o.academicYears.includes(filterYear);
+        const matchesYear = filterYear === 'All' || o.academicYears?.includes(filterYear);
         const matchesSkill = filterSkill === 'All' || o.skillLevel === filterSkill;
         const matchesStatus = filterStatus === 'All' || o.status === filterStatus;
         const matchesCert = !filterCertOnly || o.certificate;
@@ -438,7 +438,7 @@ export default function App() {
 
   const checkEligibility = (opp) => {
     const eduMatch = opp.education.includes(profile.education);
-    const yearMatch = opp.academicYears.includes(profile.academicYear);
+    const yearMatch = opp.academicYears?.includes(profile.academicYear);
     if (eduMatch && yearMatch) return { label: 'Likely eligible', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30', icon: CheckCircle2 };
     if (eduMatch || yearMatch) return { label: 'Check eligibility', color: 'text-amber-400 bg-amber-500/10 border-amber-500/30', icon: AlertTriangle };
     return { label: 'Not eligible based on provided criteria', color: 'text-rose-400 bg-rose-500/10 border-rose-500/30', icon: XCircle };
@@ -542,7 +542,7 @@ const handleSubmission = async (e) => {
   const selectedOpp = opportunities.find((o) => o.id === selectedOppId);
 
   const OpportunityCard = ({ opp }) => {
-    const isSaved = savedIds.includes(opp.id);
+    const isSaved = savedIds?.includes(opp.id);
     return (
       <div className="group bg-slate-900/70 border border-slate-800 hover:border-blue-500/50 rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between shadow-lg shadow-slate-950/50">
         <div>
@@ -892,7 +892,7 @@ const handleSubmission = async (e) => {
         {page === 'detail' && selectedOpp && (() => {
           const elig = checkEligibility(selectedOpp);
           const EligIcon = elig.icon;
-          const isSaved = savedIds.includes(selectedOpp.id);
+          const isSaved = savedIds?.includes(selectedOpp.id);
           return (
             <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
               <button onClick={() => setPage('explore')} className="text-slate-400 hover:text-white text-sm mb-6 inline-flex items-center gap-1">← Back to Opportunities</button>
@@ -1029,7 +1029,7 @@ const handleSubmission = async (e) => {
                     <p className="text-slate-400 text-sm">You haven't saved any opportunities yet. Click the bookmark icon on any card to save it here.</p>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {opportunities.filter((o) => savedIds.includes(o.id)).map((opp) => <OpportunityCard key={opp.id} opp={opp} />)}
+                      {opportunities.filter((o) => savedIds?.includes(o.id)).map((opp) => <OpportunityCard key={opp.id} opp={opp} />)}
                     </div>
                   )}
                 </div>
