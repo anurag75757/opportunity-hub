@@ -573,9 +573,7 @@ export default function App() {
           </nav>
 
           <div className="hidden lg:flex items-center gap-2">
-            <button onClick={() => setPage('admin')} className="px-3 py-2 rounded-lg text-xs font-medium text-amber-300 bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/20 transition flex items-center gap-1.5">
-              <Shield className="w-3.5 h-3.5" /> Admin (Demo)
-            </button>
+          
             <button onClick={() => setPage('dashboard')} className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white text-sm font-medium shadow-lg shadow-blue-600/20 transition flex items-center gap-1.5">
               <LayoutDashboard className="w-4 h-4" /> Dashboard
             </button>
@@ -596,7 +594,7 @@ export default function App() {
               { label: 'Internships', action: () => goToCategory('Internships & Jobs') },
               { label: 'Suggest Opportunity', action: () => setPage('suggest') },
               { label: 'Student Dashboard', action: () => setPage('dashboard') },
-              { label: 'Admin Panel (Demo)', action: () => setPage('admin') }
+            
             ].map((item) => (
               <button key={item.label} onClick={() => { item.action(); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2.5 rounded-lg text-slate-200 hover:bg-slate-800 text-sm font-medium">
                 {item.label}
