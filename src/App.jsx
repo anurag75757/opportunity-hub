@@ -551,7 +551,7 @@ const handleSubmission = async (e) => {
               {opp.logoText}
             </div>
             <div className="flex items-center gap-2">
-              {opp.verificationStatus === 'Verified' ? (
+              {opp.status === 'approved' || opp.verificationStatus === 'Verified' ? (
                 <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                   <ShieldCheck className="w-3 h-3" /> Verified
                 </span>
@@ -578,7 +578,7 @@ const handleSubmission = async (e) => {
           </div>
 
           <div className="space-y-1.5 text-xs text-slate-400 mb-5">
-            <div className="flex items-center gap-2"><GraduationCap className="w-3.5 h-3.5 text-slate-500" /> <span>{(opp.education || []).join(', ')}</span></div>
+            <div className="flex items-center gap-2"><GraduationCap className="w-3.5 h-3.5 text-slate-500" /> <span>{opp.education || 'Open to all students'}</span></div>
             <div className="flex items-center gap-2"><Clock className="w-3.5 h-3.5 text-slate-500" /> <span>Deadline: <strong className="text-slate-200">{opp.deadline}</strong></span></div>
           </div>
         </div>
