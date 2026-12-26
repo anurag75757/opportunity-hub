@@ -437,8 +437,10 @@ export default function App() {
   }, [opportunities, searchQuery, filterCategory, filterFee, filterMode, filterRegion, filterEducation, filterYear, filterSkill, filterStatus, filterCertOnly, filterPrizeOnly, sortBy]);
 
   const checkEligibility = (opp) => {
-    const eduMatch = opp.education?.includes(profile.education);
-    const yearMatch = opp.academicYears?.includes(profile.academicYear);
+   const eduText = (opp.education_level || '').toLowerCase();
+const userEdu = (profile.education || '').toLowerCase();
+const eduMatch = !opp.education_level || eduText.includes(userEdu) || eduText.includes('college') || eduText.includes('any') || eduText.includes('all');
+const yearMatch = opp.academicYears ? opp.academicYears.includes(profile.academicYear) : true;
     if (eduMatch && yearMatch) return { label: 'Likely eligible', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30', icon: CheckCircle2 };
     if (eduMatch || yearMatch) return { label: 'Check eligibility', color: 'text-amber-400 bg-amber-500/10 border-amber-500/30', icon: AlertTriangle };
     return { label: 'Not eligible based on provided criteria', color: 'text-rose-400 bg-rose-500/10 border-rose-500/30', icon: XCircle };
