@@ -292,6 +292,9 @@ const [authEmail, setAuthEmail] = useState('');
 const [authPassword, setAuthPassword] = useState('');
 const [authError, setAuthError] = useState('');
 const [authLoading, setAuthLoading] = useState(false);
+const [showResetModal, setShowResetModal] = useState(false);
+const [newPassword, setNewPassword] = useState('');
+const [resetError, setResetError] = useState('');
 useEffect(() => {
   // Check current session on load
   supabase.auth.getSession().then(({ data: { session } }) => {
@@ -304,14 +307,18 @@ useEffect(() => {
   });
 
   // Listen for login / logout events
-  const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-    const currentUser = session?.user ?? null;
-    setUser(currentUser);
-    if (currentUser) {
-      setShowAuthModal(false);
-      setAuthError('');
-    }
-  });
+ const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    setShowResetModal(true);
+    setShowAuthModal(false);
+  }
+  const currentUser = session?.user ?? null;
+  setUser(currentUser);
+  if (currentUser) {
+    setShowAuthModal(false);
+    setAuthError('');
+  }
+});
 
   return () => subscription.unsubscribe();
 }, []);
@@ -364,6 +371,22 @@ const handleForgotPassword = async () => {
   } else {
     notify('Password reset link sent! Check your email.');
     setShowAuthModal(false);
+  }
+};
+const handleUpdatePassword = async (e) => {
+  e.preventDefault();
+  if (newPassword.length < 6) {
+    setResetError('Password must be at least 6 characters.');
+    return;
+  }
+  setResetError('');
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) {
+    setResetError(error.message);
+  } else {
+    notify('Password updated successfully!');
+    setNewPassword('');
+    setShowResetModal(false);
   }
 };
 const handleAuthSubmit = async (e) => {
@@ -1475,6 +1498,40 @@ const handleSubmission = async (e) => {
           {authMode === 'login' ? 'Sign up' : 'Log in'}
         </button>
       </p>
+    </div>
+  </div>
+)}
+{showResetModal && (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
+      <h2 className="text-xl font-bold text-white">Set New Password</h2>
+      <p className="mt-1 text-sm text-slate-400">
+        Enter a new password for your account.
+      </p>
+      <form onSubmit={handleUpdatePassword} className="mt-4 space-y-4">
+        <div>
+          <label className="block text-xs font-medium text-slate-300 mb-1">
+            New Password
+          </label>
+          <input
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="Minimum 6 characters"
+            className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+            required
+          />
+        </div>
+        {resetError && (
+          <p className="text-xs text-red-400">{resetError}</p>
+        )}
+        <button
+          type="submit"
+          className="w-full rounded-xl bg-blue-600 hover:bg-blue-500 py-2.5 text-sm font-semibold text-white transition"
+        >
+          Update Password
+        </button>
+      </form>
     </div>
   </div>
 )}
