@@ -284,6 +284,71 @@ const DEFAULT_PROFILE = {
 };
 
 export default function App() {
+  const [user, setUser] = useState(null);
+const [showAuthModal, setShowAuthModal] = useState(false);
+const [authMessage, setAuthMessage] = useState('');
+const [authMode, setAuthMode] = useState('login'); // 'login' | 'signup'
+const [authEmail, setAuthEmail] = useState('');
+const [authPassword, setAuthPassword] = useState('');
+const [authError, setAuthError] = useState('');
+const [authLoading, setAuthLoading] = useState(false);
+useEffect(() => {
+  // Check current session on load
+  supabase.auth.getSession().then(({ data: { session } }) => {
+    const currentUser = session?.user ?? null;
+    setUser(currentUser);
+    if (!currentUser) {
+      setAuthMessage('Log in to save opportunities and sync them across devices.');
+      setShowAuthModal(true);
+    }
+  });
+
+  // Listen for login / logout events
+  const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const currentUser = session?.user ?? null;
+    setUser(currentUser);
+    if (currentUser) {
+      setShowAuthModal(false);
+      setAuthError('');
+    }
+  });
+
+  return () => subscription.unsubscribe();
+}, []);
+useEffect(() => {
+  if (!user) {
+    setSavedIds([]);
+    return;
+  }
+  supabase
+    .from('saved_opportunities')
+    .select('opportunity_id')
+    .eq('user_id', user.id)
+    .then(({ data, error }) => {
+      if (!error && data) {
+        setSavedIds(data.map((row) => row.opportunity_id));
+      }
+    });
+}, [user]);
+const handleAuthSubmit = async (e) => {
+  e.preventDefault();
+  setAuthLoading(true);
+  setAuthError('');
+
+  const { error } =
+    authMode === 'login'
+      ? await supabase.auth.signInWithPassword({ email: authEmail, password: authPassword })
+      : await supabase.auth.signUp({ email: authEmail, password: authPassword });
+
+  setAuthLoading(false);
+  if (error) {
+    setAuthError(error.message);
+  } else {
+    setAuthEmail('');
+    setAuthPassword('');
+    setShowAuthModal(false);
+  }
+};
   const [opportunities, setOpportunities] = useState(() => {
     try {
       const saved = localStorage.getItem('oh_opportunities');
