@@ -649,7 +649,28 @@ const handleSubmission = async (e) => {
     notify('Could not submit right now. Please try again.');
     return;
   }
-
+// Send email notification via Web3Forms
+try {
+  await fetch('https://api.web3forms.com/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      access_key: '4dc08ed2-1c79-4131-bfa5-f329490e4417',
+      subject: `New Opportunity Hub Suggestion: ${subForm.title}`,
+      from_name: 'Opportunity Hub',
+      message: `
+Title: ${subForm.title}
+Organization: ${subForm.organization}
+Category: ${subForm.category}
+URL: ${subForm.officialUrl}
+Deadline: ${subForm.deadline || 'Not specified'}
+Description: ${subForm.description || 'None'}
+      `.trim(),
+    }),
+  });
+} catch (emailErr) {
+  console.error('Email notification failed:', emailErr);
+}
   setSubForm({
     title: '',
     organization: '',
