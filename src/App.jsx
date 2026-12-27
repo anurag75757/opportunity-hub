@@ -1098,13 +1098,39 @@ const handleSubmission = async (e) => {
         {/* --- STUDENT DASHBOARD --- */}
         {page === 'dashboard' && (
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
-            <div className="bg-gradient-to-r from-blue-900/40 to-purple-900/40 border border-blue-500/20 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-white">Welcome back, {profile.name}</h1>
-                <p className="text-slate-300 text-sm mt-1">{profile.education} • {profile.academicYear} • {profile.fieldOfStudy}</p>
-              </div>
-              <span className="text-xs px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700 text-slate-300 self-start">Local Demo Profile</span>
-            </div>
+           <div className="bg-gradient-to-r from-blue-900/40 to-purple-900/40 border border-blue-500/20 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <h1 className="text-2xl sm:text-3xl font-bold text-white">
+      Welcome back, {user ? (profile.name || user.email.split('@')[0]) : 'Guest'}
+    </h1>
+    <p className="text-slate-300 text-sm mt-1">
+      {profile.education} • {profile.academicYear} • {profile.fieldOfStudy}
+    </p>
+  </div>
+  <div className="flex flex-wrap items-center gap-3 self-start sm:self-center">
+    <span className="text-xs px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700 text-slate-300">
+      {user ? user.email : 'Not Logged In'}
+    </span>
+    {user ? (
+      <button
+        onClick={() => supabase.auth.signOut()}
+        className="text-xs px-3 py-1.5 rounded-full font-medium bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition"
+      >
+        Log Out
+      </button>
+    ) : (
+      <button
+        onClick={() => {
+          setAuthMessage('Log in to access your profile and saved opportunities.');
+          setShowAuthModal(true);
+        }}
+        className="text-xs px-3 py-1.5 rounded-full font-medium bg-blue-600 hover:bg-blue-500 text-white transition"
+      >
+        Log In
+      </button>
+    )}
+  </div>
+</div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-1 bg-slate-900/70 border border-slate-800 rounded-2xl p-6 space-y-4">
