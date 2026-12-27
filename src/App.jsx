@@ -348,6 +348,24 @@ useEffect(() => {
       }
     });
 }, [user]);
+const handleForgotPassword = async () => {
+  if (!authEmail) {
+    setAuthError('Enter your email address first, then click Forgot password.');
+    return;
+  }
+  setAuthLoading(true);
+  setAuthError('');
+  const { error } = await supabase.auth.resetPasswordForEmail(authEmail, {
+    redirectTo: window.location.origin,
+  });
+  setAuthLoading(false);
+  if (error) {
+    setAuthError(error.message);
+  } else {
+    notify('Password reset link sent! Check your email.');
+    setShowAuthModal(false);
+  }
+};
 const handleAuthSubmit = async (e) => {
   e.preventDefault();
   setAuthLoading(true);
@@ -1432,6 +1450,17 @@ const handleSubmission = async (e) => {
           {authLoading ? 'Please wait...' : authMode === 'login' ? 'Log In' : 'Sign Up'}
         </button>
       </form>
+      {authMode === 'login' && (
+  <div className="mt-3 text-center">
+    <button
+      type="button"
+      onClick={handleForgotPassword}
+      className="text-xs text-blue-400 hover:text-blue-300 transition"
+    >
+      Forgot password?
+    </button>
+  </div>
+)}
 
       <p className="mt-4 text-center text-xs text-slate-400">
         {authMode === 'login' ? "Don't have an account? " : 'Already have an account? '}
