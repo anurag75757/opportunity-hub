@@ -460,6 +460,24 @@ const handleAuthSubmit = async (e) => {
     setShowAuthModal(true);
     return;
   }
+
+  const isSaved = savedIds.includes(id);
+  if (isSaved) {
+    setSavedIds((prev) => prev.filter((x) => x !== id));
+    notify('Removed from saved opportunities');
+    await supabase
+      .from('saved_opportunities')
+      .delete()
+      .eq('user_id', user.id)
+      .eq('opportunity_id', id);
+  } else {
+    setSavedIds((prev) => [...prev, id]);
+    notify('Saved to your opportunities');
+    await supabase
+      .from('saved_opportunities')
+      .insert({ user_id: user.id, opportunity_id: id });
+  }
+};
 const handleSaveProfile = async () => {
   if (!user) {
     setAuthMessage('Please log in to save your profile.');
@@ -482,24 +500,6 @@ const handleSaveProfile = async () => {
     notify('Profile saved to your account!');
   }
 };
-  const isSaved = savedIds.includes(id);
-  if (isSaved) {
-    setSavedIds((prev) => prev.filter((x) => x !== id));
-    notify('Removed from saved opportunities');
-    await supabase
-      .from('saved_opportunities')
-      .delete()
-      .eq('user_id', user.id)
-      .eq('opportunity_id', id);
-  } else {
-    setSavedIds((prev) => [...prev, id]);
-    notify('Saved to your opportunities');
-    await supabase
-      .from('saved_opportunities')
-      .insert({ user_id: user.id, opportunity_id: id });
-  }
-};
-
   const openDetail = (id) => {
     setSelectedOppId(id);
     setPage('detail');
