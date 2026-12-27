@@ -330,6 +330,24 @@ useEffect(() => {
       }
     });
 }, [user]);
+useEffect(() => {
+  if (!user) return;
+  supabase
+    .from('profiles')
+    .select('full_name, education, academic_year, field_of_study')
+    .eq('id', user.id)
+    .single()
+    .then(({ data, error }) => {
+      if (!error && data) {
+        setProfile({
+          name: data.full_name || '',
+          education: data.education || 'College',
+          academicYear: data.academic_year || 'First Year',
+          fieldOfStudy: data.field_of_study || '',
+        });
+      }
+    });
+}, [user]);
 const handleAuthSubmit = async (e) => {
   e.preventDefault();
   setAuthLoading(true);
@@ -442,7 +460,28 @@ const handleAuthSubmit = async (e) => {
     setShowAuthModal(true);
     return;
   }
+const handleSaveProfile = async () => {
+  if (!user) {
+    setAuthMessage('Please log in to save your profile.');
+    setShowAuthModal(true);
+    return;
+  }
 
+  const { error } = await supabase.from('profiles').upsert({
+    id: user.id,
+    full_name: profile.name,
+    education: profile.education,
+    academic_year: profile.academicYear,
+    field_of_study: profile.fieldOfStudy,
+    updated_at: new Date().toISOString(),
+  });
+
+  if (error) {
+    notify('Failed to save profile');
+  } else {
+    notify('Profile saved to your account!');
+  }
+};
   const isSaved = savedIds.includes(id);
   if (isSaved) {
     setSavedIds((prev) => prev.filter((x) => x !== id));
@@ -1161,7 +1200,12 @@ const handleSubmission = async (e) => {
                     <label className="text-xs text-slate-400 block mb-1">Field of Study</label>
                     <input value={profile.fieldOfStudy} onChange={(e) => setProfile({ ...profile, fieldOfStudy: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white" />
                   </div>
-                  <button onClick={() => notify('Profile saved locally!')} className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-sm">Save Profile</button>
+                  <button
+  onClick={handleSaveProfile}
+  className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 rounded-xl transition"
+>
+  Save Profile
+</button>
                 </div>
               </div>
 
