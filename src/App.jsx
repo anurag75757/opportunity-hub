@@ -425,8 +425,13 @@ if (endDateStr) {
   const endDate = new Date(endDateStr);
   if (!isNaN(endDate) && endDate < today) return false;
 }
-        const q = searchQuery.toLowerCase();
-        const matchesSearch = !q || o.title.toLowerCase()?.includes(q) || o.organization.toLowerCase()?.includes(q) || o.category.toLowerCase()?.includes(q) || o.description.toLowerCase()?.includes(q);
+       const q = (searchQuery || '').toLowerCase().trim();
+const matchesSearch =
+  !q ||
+  (o.title || '').toLowerCase().includes(q) ||
+  (o.organization || '').toLowerCase().includes(q) ||
+  (o.category || '').toLowerCase().includes(q) ||
+  (o.description || '').toLowerCase().includes(q);
         const matchesCat = filterCategory === 'All' || o.category === filterCategory;
         const matchesFee = filterFee === 'All' || o.fee === filterFee;
         const matchesMode = filterMode === 'All' || o.mode === filterMode;
