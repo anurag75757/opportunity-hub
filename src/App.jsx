@@ -436,15 +436,29 @@ const handleAuthSubmit = async (e) => {
     setTimeout(() => setToast(null), 3000);
   };
 
-  const toggleSave = (id) => {
-  setSavedIds((prev) => {
-    const list = Array.isArray(prev) ? prev : [];
-    const exists = list.includes(id);
-    const next = exists ? list.filter((x) => x !== id) : [...list, id];
-    try { localStorage.setItem('oh_saved', JSON.stringify(next)); } catch {}
-    notify(exists ? 'Removed from saved opportunities' : 'Saved to your dashboard!');
-    return next;
-  });
+ const toggleSave = async (id) => {
+  if (!user) {
+    setAuthMessage('Please log in to bookmark opportunities.');
+    setShowAuthModal(true);
+    return;
+  }
+
+  const isSaved = savedIds.includes(id);
+  if (isSaved) {
+    setSavedIds((prev) => prev.filter((x) => x !== id));
+    notify('Removed from saved opportunities');
+    await supabase
+      .from('saved_opportunities')
+      .delete()
+      .eq('user_id', user.id)
+      .eq('opportunity_id', id);
+  } else {
+    setSavedIds((prev) => [...prev, id]);
+    notify('Saved to your opportunities');
+    await supabase
+      .from('saved_opportunities')
+      .insert({ user_id: user.id, opportunity_id: id });
+  }
 };
 
   const openDetail = (id) => {
@@ -1290,6 +1304,81 @@ const handleSubmission = async (e) => {
         </div>
       </footer>
       <Analytics />
+      {showAuthModal && (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div className="relative w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl">
+      {/* Cut / Close button */}
+      <button
+        onClick={() => setShowAuthModal(false)}
+        className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+        aria-label="Close login popup"
+      >
+        <X className="w-5 h-5" />
+      </button>
+
+      <h2 className="text-xl font-bold text-white mb-1">
+        {authMode === 'login' ? 'Welcome Back' : 'Create an Account'}
+      </h2>
+      <p className="text-sm text-slate-400 mb-5">
+        {authMessage || 'Log in to bookmark opportunities and access them anytime.'}
+      </p>
+
+      <form onSubmit={handleAuthSubmit} className="space-y-4">
+        <div>
+          <label className="block text-xs font-medium text-slate-300 mb-1">Email</label>
+          <input
+            type="email"
+            required
+            value={authEmail}
+            onChange={(e) => setAuthEmail(e.target.value)}
+            placeholder="you@example.com"
+            className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-slate-300 mb-1">Password</label>
+          <input
+            type="password"
+            required
+            minLength={6}
+            value={authPassword}
+            onChange={(e) => setAuthPassword(e.target.value)}
+            placeholder="••••••••"
+            className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+          />
+        </div>
+
+        {authError && (
+          <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+            {authError}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={authLoading}
+          className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 py-2.5 text-sm font-semibold text-white transition disabled:opacity-60"
+        >
+          {authLoading ? 'Please wait...' : authMode === 'login' ? 'Log In' : 'Sign Up'}
+        </button>
+      </form>
+
+      <p className="mt-4 text-center text-xs text-slate-400">
+        {authMode === 'login' ? "Don't have an account? " : 'Already have an account? '}
+        <button
+          type="button"
+          onClick={() => {
+            setAuthMode(authMode === 'login' ? 'signup' : 'login');
+            setAuthError('');
+          }}
+          className="text-blue-400 hover:text-blue-300 font-medium"
+        >
+          {authMode === 'login' ? 'Sign up' : 'Log in'}
+        </button>
+      </p>
+    </div>
+  </div>
+)}
     </div>
   );
 }
