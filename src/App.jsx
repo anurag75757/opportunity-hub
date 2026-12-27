@@ -631,14 +631,14 @@ const handleSubmission = async (e) => {
           </button>
 
           <nav className="hidden lg:flex items-center gap-1 text-sm font-medium text-slate-300">
-            <button onClick={() => setPage('home')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'home' ? 'text-white bg-slate-800/60' : ''}`}>Home</button>
-            <button onClick={() => { resetFilters(); setPage('explore'); }} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' ? 'text-white bg-slate-800/60' : ''}`}>Explore</button>
-            <button onClick={() => goToCategory('Hackathons & Competitions')} className="px-3 py-2 rounded-lg hover:text-white transition">Hackathons</button>
-            <button onClick={() => goToCategory('Free AI Learning')} className="px-3 py-2 rounded-lg hover:text-white transition">Free Courses</button>
-            <button onClick={() => goToCategory('Student Ambassador Programs')} className="px-3 py-2 rounded-lg hover:text-white transition">Ambassadors</button>
-            <button onClick={() => goToCategory('Internships & Jobs')} className="px-3 py-2 rounded-lg hover:text-white transition">Internships</button>
-            <button onClick={() => setPage('suggest')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'suggest' ? 'text-white bg-slate-800/60' : ''}`}>Suggest</button>
-          </nav>
+  <button onClick={() => setPage('home')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'home' ? 'text-white bg-slate-800/80' : ''}`}>Home</button>
+  <button onClick={() => { resetFilters(); setPage('explore'); }} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'All' ? 'text-white bg-slate-800/80' : ''}`}>Explore</button>
+  <button onClick={() => goToCategory('Hackathons & Competitions')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'Hackathons & Competitions' ? 'text-white bg-slate-800/80' : ''}`}>Hackathons</button>
+  <button onClick={() => goToCategory('Free AI Learning')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'Free AI Learning' ? 'text-white bg-slate-800/80' : ''}`}>Free Courses</button>
+  <button onClick={() => goToCategory('Student Ambassador Programs')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'Student Ambassador Programs' ? 'text-white bg-slate-800/80' : ''}`}>Ambassadors</button>
+  <button onClick={() => goToCategory('Internships & Jobs')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'Internships & Jobs' ? 'text-white bg-slate-800/80' : ''}`}>Internships</button>
+  <button onClick={() => setPage('suggest')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'suggest' ? 'text-white bg-slate-800/80' : ''}`}>Suggest</button>
+</nav>
 
           <div className="hidden lg:flex items-center gap-2">
           
