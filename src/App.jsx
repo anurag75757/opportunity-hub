@@ -285,129 +285,17 @@ const DEFAULT_PROFILE = {
 
 export default function App() {
   const [user, setUser] = useState(null);
-const [showAuthModal, setShowAuthModal] = useState(false);
-const [authMessage, setAuthMessage] = useState('');
-const [authMode, setAuthMode] = useState('login'); // 'login' | 'signup'
-const [authEmail, setAuthEmail] = useState('');
-const [authPassword, setAuthPassword] = useState('');
-const [authError, setAuthError] = useState('');
-const [authLoading, setAuthLoading] = useState(false);
-const [showResetModal, setShowResetModal] = useState(false);
-const [newPassword, setNewPassword] = useState('');
-const [resetError, setResetError] = useState('');
-useEffect(() => {
-  // Check current session on load
-  supabase.auth.getSession().then(({ data: { session } }) => {
-    const currentUser = session?.user ?? null;
-    setUser(currentUser);
-    if (!currentUser) {
-      setAuthMessage('Log in to save opportunities and sync them across devices.');
-      setShowAuthModal(true);
-    }
-  });
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authMessage, setAuthMessage] = useState('');
+  const [authMode, setAuthMode] = useState('login'); // 'login' | 'signup'
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [resetError, setResetError] = useState('');
 
-  // Listen for login / logout events
- const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-  if (event === 'PASSWORD_RECOVERY') {
-    setShowResetModal(true);
-    setShowAuthModal(false);
-  }
-  const currentUser = session?.user ?? null;
-  setUser(currentUser);
-  if (currentUser) {
-    setShowAuthModal(false);
-    setAuthError('');
-  }
-});
-
-  return () => subscription.unsubscribe();
-}, []);
-useEffect(() => {
-  if (!user) {
-    setSavedIds([]);
-    return;
-  }
-  supabase
-    .from('saved_opportunities')
-    .select('opportunity_id')
-    .eq('user_id', user.id)
-    .then(({ data, error }) => {
-      if (!error && data) {
-        setSavedIds(data.map((row) => row.opportunity_id));
-      }
-    });
-}, [user]);
-useEffect(() => {
-  if (!user) return;
-  supabase
-    .from('profiles')
-    .select('full_name, education, academic_year, field_of_study')
-    .eq('id', user.id)
-    .single()
-    .then(({ data, error }) => {
-      if (!error && data) {
-        setProfile({
-          name: data.full_name || '',
-          education: data.education || 'College',
-          academicYear: data.academic_year || 'First Year',
-          fieldOfStudy: data.field_of_study || '',
-        });
-      }
-    });
-}, [user]);
-const handleForgotPassword = async () => {
-  if (!authEmail) {
-    setAuthError('Enter your email address first, then click Forgot password.');
-    return;
-  }
-  setAuthLoading(true);
-  setAuthError('');
-  const { error } = await supabase.auth.resetPasswordForEmail(authEmail, {
-    redirectTo: window.location.origin,
-  });
-  setAuthLoading(false);
-  if (error) {
-    setAuthError(error.message);
-  } else {
-    notify('Password reset link sent! Check your email.');
-    setShowAuthModal(false);
-  }
-};
-const handleUpdatePassword = async (e) => {
-  e.preventDefault();
-  if (newPassword.length < 6) {
-    setResetError('Password must be at least 6 characters.');
-    return;
-  }
-  setResetError('');
-  const { error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) {
-    setResetError(error.message);
-  } else {
-    notify('Password updated successfully!');
-    setNewPassword('');
-    setShowResetModal(false);
-  }
-};
-const handleAuthSubmit = async (e) => {
-  e.preventDefault();
-  setAuthLoading(true);
-  setAuthError('');
-
-  const { error } =
-    authMode === 'login'
-      ? await supabase.auth.signInWithPassword({ email: authEmail, password: authPassword })
-      : await supabase.auth.signUp({ email: authEmail, password: authPassword });
-
-  setAuthLoading(false);
-  if (error) {
-    setAuthError(error.message);
-  } else {
-    setAuthEmail('');
-    setAuthPassword('');
-    setShowAuthModal(false);
-  }
-};
   const [opportunities, setOpportunities] = useState(() => {
     try {
       const saved = localStorage.getItem('oh_opportunities');
@@ -416,29 +304,6 @@ const handleAuthSubmit = async (e) => {
   });
   const [dbLoading, setDbLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchOpportunities = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('opportunities')
-          .select('*')
-          .eq('status', 'approved')
-          .order('created_at', { ascending: false });
-
-        if (error) {
-          console.error('Supabase fetch error:', error);
-        } else if (data && data.length > 0) {
-          setOpportunities(data);
-        }
-      } catch (err) {
-        console.error('Unexpected error:', err);
-      } finally {
-        setDbLoading(false);
-      }
-    };
-
-    fetchOpportunities();
-  }, []);
   const [savedIds, setSavedIds] = useState(() => {
     try {
       const saved = localStorage.getItem('oh_saved');
@@ -484,6 +349,221 @@ const handleAuthSubmit = async (e) => {
   const [filterPrizeOnly, setFilterPrizeOnly] = useState(false);
   const [sortBy, setSortBy] = useState('deadline');
 
+  // Navigation helper with browser history support for phone Back button
+  const navigateTo = (targetPage, oppId = null) => {
+    setPage(targetPage);
+    if (oppId !== null) setSelectedOppId(oppId);
+    setMobileMenuOpen(false);
+    window.history.pushState({ page: targetPage, oppId, modal: null }, '', `#${targetPage}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openAuthModal = (msg = '') => {
+    if (msg) setAuthMessage(msg);
+    setShowAuthModal(true);
+    window.history.pushState({ page, oppId: selectedOppId, modal: 'auth' }, '', `#${page}`);
+  };
+
+  const closeAuthModal = () => {
+    setShowAuthModal(false);
+    if (window.history.state?.modal === 'auth') {
+      window.history.back();
+    }
+  };
+
+  const openReportModal = () => {
+    setShowReportModal(true);
+    window.history.pushState({ page, oppId: selectedOppId, modal: 'report' }, '', `#${page}`);
+  };
+
+  const closeReportModal = () => {
+    setShowReportModal(false);
+    if (window.history.state?.modal === 'report') {
+      window.history.back();
+    }
+  };
+
+  // Listen for phone/browser Back button
+  useEffect(() => {
+    const initialHash = window.location.hash.replace('#', '');
+    const validPages = ['home', 'explore', 'detail', 'dashboard', 'suggest', 'admin'];
+    if (validPages.includes(initialHash)) {
+      setPage(initialHash);
+    }
+    window.history.replaceState(
+      { page: validPages.includes(initialHash) ? initialHash : 'home', oppId: null, modal: null },
+      '',
+      `#${validPages.includes(initialHash) ? initialHash : 'home'}`
+    );
+
+    const handlePopState = (event) => {
+      if (event.state) {
+        if (event.state.modal !== 'auth') setShowAuthModal(false);
+        if (event.state.modal !== 'report') setShowReportModal(false);
+        if (event.state.modal !== 'reset') setShowResetModal(false);
+        if (event.state.oppId !== undefined) setSelectedOppId(event.state.oppId);
+        if (event.state.page) setPage(event.state.page);
+      } else {
+        setShowAuthModal(false);
+        setShowReportModal(false);
+        setShowResetModal(false);
+        setPage('home');
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    // Check current session on load
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      const currentUser = session?.user ?? null;
+      setUser(currentUser);
+      if (!currentUser) {
+        setAuthMessage('Log in to save opportunities and sync them across devices.');
+        setShowAuthModal(true);
+      }
+    });
+
+    // Listen for login / logout events
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setShowResetModal(true);
+        setShowAuthModal(false);
+        window.history.pushState({ page, oppId: selectedOppId, modal: 'reset' }, '', `#${page}`);
+      }
+      const currentUser = session?.user ?? null;
+      setUser(currentUser);
+      if (currentUser) {
+        setShowAuthModal(false);
+        setAuthError('');
+        // Mobile-first redirect: on phone, go directly to dashboard after sign in
+        if (event === 'SIGNED_IN' && window.innerWidth < 768) {
+          setPage('dashboard');
+          window.history.replaceState({ page: 'dashboard', oppId: null, modal: null }, '', '#dashboard');
+        }
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setSavedIds([]);
+      return;
+    }
+    supabase
+      .from('saved_opportunities')
+      .select('opportunity_id')
+      .eq('user_id', user.id)
+      .then(({ data, error }) => {
+        if (!error && data) {
+          setSavedIds(data.map((row) => row.opportunity_id));
+        }
+      });
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from('profiles')
+      .select('full_name, education, academic_year, field_of_study')
+      .eq('id', user.id)
+      .single()
+      .then(({ data, error }) => {
+        if (!error && data) {
+          setProfile({
+            name: data.full_name || '',
+            education: data.education || 'College',
+            academicYear: data.academic_year || 'First Year',
+            fieldOfStudy: data.field_of_study || '',
+          });
+        }
+      });
+  }, [user]);
+
+  const handleForgotPassword = async () => {
+    if (!authEmail) {
+      setAuthError('Enter your email address first, then click Forgot password.');
+      return;
+    }
+    setAuthLoading(true);
+    setAuthError('');
+    const { error } = await supabase.auth.resetPasswordForEmail(authEmail, {
+      redirectTo: window.location.origin,
+    });
+    setAuthLoading(false);
+    if (error) {
+      setAuthError(error.message);
+    } else {
+      notify('Password reset link sent! Check your email.');
+      closeAuthModal();
+    }
+  };
+
+  const handleUpdatePassword = async (e) => {
+    e.preventDefault();
+    if (newPassword.length < 6) {
+      setResetError('Password must be at least 6 characters.');
+      return;
+    }
+    setResetError('');
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) {
+      setResetError(error.message);
+    } else {
+      notify('Password updated successfully!');
+      setNewPassword('');
+      setShowResetModal(false);
+    }
+  };
+
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    setAuthLoading(true);
+    setAuthError('');
+
+    const { error } =
+      authMode === 'login'
+        ? await supabase.auth.signInWithPassword({ email: authEmail, password: authPassword })
+        : await supabase.auth.signUp({ email: authEmail, password: authPassword });
+
+    setAuthLoading(false);
+    if (error) {
+      setAuthError(error.message);
+    } else {
+      setAuthEmail('');
+      setAuthPassword('');
+      setShowAuthModal(false);
+    }
+  };
+
+  useEffect(() => {
+    const fetchOpportunities = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('opportunities')
+          .select('*')
+          .eq('status', 'approved')
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          console.error('Supabase fetch error:', error);
+        } else if (data && data.length > 0) {
+          setOpportunities(data);
+        }
+      } catch (err) {
+        console.error('Unexpected error:', err);
+      } finally {
+        setDbLoading(false);
+      }
+    };
+
+    fetchOpportunities();
+  }, []);
+
   useEffect(() => { try { localStorage.setItem('oh_opportunities', JSON.stringify(opportunities)); } catch {} }, [opportunities]);
   useEffect(() => { try { localStorage.setItem('oh_saved', JSON.stringify(savedIds)); } catch {} }, [savedIds]);
   useEffect(() => { try { localStorage.setItem('oh_profile', JSON.stringify(profile)); } catch {} }, [profile]);
@@ -495,62 +575,59 @@ const handleAuthSubmit = async (e) => {
     setTimeout(() => setToast(null), 3000);
   };
 
- const toggleSave = async (id) => {
-  if (!user) {
-    setAuthMessage('Please log in to bookmark opportunities.');
-    setShowAuthModal(true);
-    return;
-  }
+  const toggleSave = async (id) => {
+    if (!user) {
+      openAuthModal('Please log in to bookmark opportunities.');
+      return;
+    }
 
-  const isSaved = savedIds.includes(id);
-  if (isSaved) {
-    setSavedIds((prev) => prev.filter((x) => x !== id));
-    notify('Removed from saved opportunities');
-    await supabase
-      .from('saved_opportunities')
-      .delete()
-      .eq('user_id', user.id)
-      .eq('opportunity_id', id);
-  } else {
-    setSavedIds((prev) => [...prev, id]);
-    notify('Saved to your opportunities');
-    await supabase
-      .from('saved_opportunities')
-      .insert({ user_id: user.id, opportunity_id: id });
-  }
-};
-const handleSaveProfile = async () => {
-  if (!user) {
-    setAuthMessage('Please log in to save your profile.');
-    setShowAuthModal(true);
-    return;
-  }
+    const isSaved = savedIds.includes(id);
+    if (isSaved) {
+      setSavedIds((prev) => prev.filter((x) => x !== id));
+      notify('Removed from saved opportunities');
+      await supabase
+        .from('saved_opportunities')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('opportunity_id', id);
+    } else {
+      setSavedIds((prev) => [...prev, id]);
+      notify('Saved to your opportunities');
+      await supabase
+        .from('saved_opportunities')
+        .insert({ user_id: user.id, opportunity_id: id });
+    }
+  };
 
-  const { error } = await supabase.from('profiles').upsert({
-    id: user.id,
-    full_name: profile.name,
-    education: profile.education,
-    academic_year: profile.academicYear,
-    field_of_study: profile.fieldOfStudy,
-    updated_at: new Date().toISOString(),
-  });
+  const handleSaveProfile = async () => {
+    if (!user) {
+      openAuthModal('Please log in to save your profile.');
+      return;
+    }
 
-  if (error) {
-    notify('Failed to save profile');
-  } else {
-    notify('Profile saved to your account!');
-  }
-};
+    const { error } = await supabase.from('profiles').upsert({
+      id: user.id,
+      full_name: profile.name,
+      education: profile.education,
+      academic_year: profile.academicYear,
+      field_of_study: profile.fieldOfStudy,
+      updated_at: new Date().toISOString(),
+    });
+
+    if (error) {
+      notify('Failed to save profile');
+    } else {
+      notify('Profile saved to your account!');
+    }
+  };
+
   const openDetail = (id) => {
-    setSelectedOppId(id);
-    setPage('detail');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateTo('detail', id);
   };
 
   const goToCategory = (catName) => {
     setFilterCategory(catName);
-    setPage('explore');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateTo('explore');
   };
 
   const resetFilters = () => {
@@ -569,7 +646,7 @@ const handleSaveProfile = async () => {
 
   const stats = useMemo(() => ({
     total: opportunities.length,
-   open: opportunities.filter((o) => o.status === 'approved' || o.status === 'Open').length,
+    open: opportunities.filter((o) => o.status === 'approved' || o.status === 'Open').length,
     freeResources: opportunities.filter((o) => o.fee === 'Free').length,
     closingSoon: opportunities.filter((o) => o.status === 'Closing Soon').length
   }), [opportunities]);
@@ -578,19 +655,19 @@ const handleSaveProfile = async () => {
     return opportunities
       .filter((o) => {
         const today = new Date();
-today.setHours(0, 0, 0, 0);
-const endDateStr = o.deadline || (o.description?.includes(' - ') ? o.description.split(' - ')[1] : null);
-if (endDateStr) {
-  const endDate = new Date(endDateStr);
-  if (!isNaN(endDate) && endDate < today) return false;
-}
-       const q = (searchQuery || '').toLowerCase().trim();
-const matchesSearch =
-  !q ||
-  (o.title || '').toLowerCase().includes(q) ||
-  (o.organization || '').toLowerCase().includes(q) ||
-  (o.category || '').toLowerCase().includes(q) ||
-  (o.description || '').toLowerCase().includes(q);
+        today.setHours(0, 0, 0, 0);
+        const endDateStr = o.deadline || (o.description?.includes(' - ') ? o.description.split(' - ')[1] : null);
+        if (endDateStr) {
+          const endDate = new Date(endDateStr);
+          if (!isNaN(endDate) && endDate < today) return false;
+        }
+        const q = (searchQuery || '').toLowerCase().trim();
+        const matchesSearch =
+          !q ||
+          (o.title || '').toLowerCase().includes(q) ||
+          (o.organization || '').toLowerCase().includes(q) ||
+          (o.category || '').toLowerCase().includes(q) ||
+          (o.description || '').toLowerCase().includes(q);
         const matchesCat = filterCategory === 'All' || o.category === filterCategory;
         const matchesFee = filterFee === 'All' || o.fee === filterFee;
         const matchesMode = filterMode === 'All' || o.mode === filterMode;
@@ -611,10 +688,10 @@ const matchesSearch =
   }, [opportunities, searchQuery, filterCategory, filterFee, filterMode, filterRegion, filterEducation, filterYear, filterSkill, filterStatus, filterCertOnly, filterPrizeOnly, sortBy]);
 
   const checkEligibility = (opp) => {
-   const eduText = (opp.education_level || '').toLowerCase();
-const userEdu = (profile.education || '').toLowerCase();
-const eduMatch = !opp.education_level || eduText.includes(userEdu) || eduText.includes('college') || eduText.includes('any') || eduText.includes('all');
-const yearMatch = opp.academicYears ? opp.academicYears.includes(profile.academicYear) : true;
+    const eduText = (opp.education_level || '').toLowerCase();
+    const userEdu = (profile.education || '').toLowerCase();
+    const eduMatch = !opp.education_level || eduText.includes(userEdu) || eduText.includes('college') || eduText.includes('any') || eduText.includes('all');
+    const yearMatch = opp.academicYears ? opp.academicYears.includes(profile.academicYear) : true;
     if (eduMatch && yearMatch) return { label: 'Likely eligible', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30', icon: CheckCircle2 };
     if (eduMatch || yearMatch) return { label: 'Check eligibility', color: 'text-amber-400 bg-amber-500/10 border-amber-500/30', icon: AlertTriangle };
     return { label: 'Not eligible based on provided criteria', color: 'text-rose-400 bg-rose-500/10 border-rose-500/30', icon: XCircle };
@@ -625,63 +702,65 @@ const yearMatch = opp.academicYears ? opp.academicYears.includes(profile.academi
     description: '', officialUrl: '', deadline: '', contactEmail: ''
   });
 
-const handleSubmission = async (e) => {
-  e.preventDefault();
-  if (!subForm.title || !subForm.organization || !subForm.officialUrl) {
-    notify('Please fill in required fields.');
-    return;
-  }
+  const handleSubmission = async (e) => {
+    e.preventDefault();
+    if (!subForm.title || !subForm.organization || !subForm.officialUrl) {
+      notify('Please fill in required fields.');
+      return;
+    }
 
-  const { error } = await supabase.from('opportunities').insert([
-    {
-      title: subForm.title,
-      organization: subForm.organization,
-      category: subForm.category,
-      official_url: subForm.officialUrl,
-      deadline: subForm.deadline || null,
-      description: subForm.description || null,
-      status: 'pending',
-    },
-  ]);
+    const { error } = await supabase.from('opportunities').insert([
+      {
+        title: subForm.title,
+        organization: subForm.organization,
+        category: subForm.category,
+        official_url: subForm.officialUrl,
+        deadline: subForm.deadline || null,
+        description: subForm.description || null,
+        status: 'pending',
+      },
+    ]);
 
-  if (error) {
-    console.error('Supabase insert error:', error);
-    notify('Could not submit right now. Please try again.');
-    return;
-  }
-// Send email notification via Web3Forms
-try {
-  await fetch('https://api.web3forms.com/submit', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      access_key: '4dc08ed2-1c79-4131-bfa5-f329490e4417',
-      subject: `New Opportunity Hub Suggestion: ${subForm.title}`,
-      from_name: 'Opportunity Hub',
-      message: `
+    if (error) {
+      console.error('Supabase insert error:', error);
+      notify('Could not submit right now. Please try again.');
+      return;
+    }
+
+    // Send email notification via Web3Forms
+    try {
+      await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          access_key: '4dc08ed2-1c79-4131-bfa5-f329490e4417',
+          subject: `New Opportunity Hub Suggestion: ${subForm.title}`,
+          from_name: 'Opportunity Hub',
+          message: `
 Title: ${subForm.title}
 Organization: ${subForm.organization}
 Category: ${subForm.category}
 URL: ${subForm.officialUrl}
 Deadline: ${subForm.deadline || 'Not specified'}
 Description: ${subForm.description || 'None'}
-      `.trim(),
-    }),
-  });
-} catch (emailErr) {
-  console.error('Email notification failed:', emailErr);
-}
-  setSubForm({
-    title: '',
-    organization: '',
-    category: 'Hackathons & Competitions',
-    description: '',
-    officialUrl: '',
-    deadline: '',
-    contactEmail: '',
-  });
-  notify('Submitted for admin review! It will appear publicly once approved.');
-};
+          `.trim(),
+        }),
+      });
+    } catch (emailErr) {
+      console.error('Email notification failed:', emailErr);
+    }
+
+    setSubForm({
+      title: '',
+      organization: '',
+      category: 'Hackathons & Competitions',
+      description: '',
+      officialUrl: '',
+      deadline: '',
+      contactEmail: '',
+    });
+    notify('Submitted for admin review! It will appear publicly once approved.');
+  };
 
   const approveSubmission = (sub) => {
     const newOpp = {
@@ -798,7 +877,7 @@ Description: ${subForm.description || 'None'}
       {/* Navbar */}
       <header className="sticky top-0 z-40 bg-[#060B18]/85 backdrop-blur-xl border-b border-slate-800/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <button onClick={() => { setPage('home'); window.scrollTo(0, 0); }} className="flex items-center gap-2.5">
+          <button onClick={() => navigateTo('home')} className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
               <Compass className="w-5 h-5 text-white" />
             </div>
@@ -806,18 +885,17 @@ Description: ${subForm.description || 'None'}
           </button>
 
           <nav className="hidden lg:flex items-center gap-1 text-sm font-medium text-slate-300">
-  <button onClick={() => setPage('home')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'home' ? 'text-white bg-slate-800/80' : ''}`}>Home</button>
-  <button onClick={() => { resetFilters(); setPage('explore'); }} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'All' ? 'text-white bg-slate-800/80' : ''}`}>Explore</button>
-  <button onClick={() => goToCategory('Hackathons & Competitions')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'Hackathons & Competitions' ? 'text-white bg-slate-800/80' : ''}`}>Hackathons</button>
-  <button onClick={() => goToCategory('Free AI Learning')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'Free AI Learning' ? 'text-white bg-slate-800/80' : ''}`}>Free Courses</button>
-  <button onClick={() => goToCategory('Student Ambassador Programs')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'Student Ambassador Programs' ? 'text-white bg-slate-800/80' : ''}`}>Ambassadors</button>
-  <button onClick={() => goToCategory('Internships & Jobs')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'Internships & Jobs' ? 'text-white bg-slate-800/80' : ''}`}>Internships</button>
-  <button onClick={() => setPage('suggest')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'suggest' ? 'text-white bg-slate-800/80' : ''}`}>Suggest</button>
-</nav>
+            <button onClick={() => navigateTo('home')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'home' ? 'text-white bg-slate-800/80' : ''}`}>Home</button>
+            <button onClick={() => { resetFilters(); navigateTo('explore'); }} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'All' ? 'text-white bg-slate-800/80' : ''}`}>Explore</button>
+            <button onClick={() => goToCategory('Hackathons & Competitions')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'Hackathons & Competitions' ? 'text-white bg-slate-800/80' : ''}`}>Hackathons</button>
+            <button onClick={() => goToCategory('Free AI Learning')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'Free AI Learning' ? 'text-white bg-slate-800/80' : ''}`}>Free Courses</button>
+            <button onClick={() => goToCategory('Student Ambassador Programs')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'Student Ambassador Programs' ? 'text-white bg-slate-800/80' : ''}`}>Ambassadors</button>
+            <button onClick={() => goToCategory('Internships & Jobs')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'explore' && filterCategory === 'Internships & Jobs' ? 'text-white bg-slate-800/80' : ''}`}>Internships</button>
+            <button onClick={() => navigateTo('suggest')} className={`px-3 py-2 rounded-lg hover:text-white transition ${page === 'suggest' ? 'text-white bg-slate-800/80' : ''}`}>Suggest</button>
+          </nav>
 
           <div className="hidden lg:flex items-center gap-2">
-          
-            <button onClick={() => setPage('dashboard')} className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white text-sm font-medium shadow-lg shadow-blue-600/20 transition flex items-center gap-1.5">
+            <button onClick={() => navigateTo('dashboard')} className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white text-sm font-medium shadow-lg shadow-blue-600/20 transition flex items-center gap-1.5">
               <LayoutDashboard className="w-4 h-4" /> Dashboard
             </button>
           </div>
@@ -830,14 +908,13 @@ Description: ${subForm.description || 'None'}
         {mobileMenuOpen && (
           <div className="lg:hidden border-t border-slate-800 bg-[#080F21] px-4 py-4 space-y-2">
             {[
-              { label: 'Home', action: () => setPage('home') },
-              { label: 'Explore Opportunities', action: () => { resetFilters(); setPage('explore'); } },
+              { label: 'Home', action: () => navigateTo('home') },
+              { label: 'Explore Opportunities', action: () => { resetFilters(); navigateTo('explore'); } },
               { label: 'Hackathons', action: () => goToCategory('Hackathons & Competitions') },
               { label: 'Free AI Courses', action: () => goToCategory('Free AI Learning') },
               { label: 'Internships', action: () => goToCategory('Internships & Jobs') },
-              { label: 'Suggest Opportunity', action: () => setPage('suggest') },
-              { label: 'Student Dashboard', action: () => setPage('dashboard') },
-            
+              { label: 'Suggest Opportunity', action: () => navigateTo('suggest') },
+              { label: 'Student Dashboard', action: () => navigateTo('dashboard') },
             ].map((item) => (
               <button key={item.label} onClick={() => { item.action(); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2.5 rounded-lg text-slate-200 hover:bg-slate-800 text-sm font-medium">
                 {item.label}
@@ -864,7 +941,7 @@ Description: ${subForm.description || 'None'}
                   Discover student ambassador programs, hackathons, free AI courses, certifications, internships, scholarships and opportunities that can shape your future.
                 </p>
 
-                <form onSubmit={(e) => { e.preventDefault(); setPage('explore'); }} className="max-w-2xl mx-auto mb-8">
+                <form onSubmit={(e) => { e.preventDefault(); navigateTo('explore'); }} className="max-w-2xl mx-auto mb-8">
                   <div className="flex flex-col sm:flex-row gap-2 p-2 rounded-2xl bg-slate-900/90 border border-slate-700/80 shadow-2xl shadow-blue-950/50">
                     <div className="flex items-center flex-1 px-3 gap-2">
                       <Search className="w-5 h-5 text-slate-400 shrink-0" />
@@ -883,10 +960,10 @@ Description: ${subForm.description || 'None'}
                 </form>
 
                 <div className="flex flex-wrap items-center justify-center gap-3">
-                  <button onClick={() => { resetFilters(); setPage('explore'); }} className="px-6 py-3 rounded-xl bg-white text-slate-950 font-semibold text-sm hover:bg-slate-200 transition">
+                  <button onClick={() => { resetFilters(); navigateTo('explore'); }} className="px-6 py-3 rounded-xl bg-white text-slate-950 font-semibold text-sm hover:bg-slate-200 transition">
                     Explore Opportunities
                   </button>
-                  <button onClick={() => setPage('suggest')} className="px-6 py-3 rounded-xl bg-slate-800/80 border border-slate-700 text-white font-semibold text-sm hover:bg-slate-700 transition">
+                  <button onClick={() => navigateTo('suggest')} className="px-6 py-3 rounded-xl bg-slate-800/80 border border-slate-700 text-white font-semibold text-sm hover:bg-slate-700 transition">
                     Suggest an Opportunity
                   </button>
                 </div>
@@ -918,7 +995,7 @@ Description: ${subForm.description || 'None'}
                   <h2 className="text-2xl sm:text-3xl font-bold text-white">Featured Opportunities</h2>
                   <p className="text-slate-400 text-sm mt-1">Handpicked programs, hackathons, and learning paths (Demo dataset)</p>
                 </div>
-                <button onClick={() => { resetFilters(); setPage('explore'); }} className="text-blue-400 hover:text-blue-300 text-sm font-medium flex items-center gap-1">
+                <button onClick={() => { resetFilters(); navigateTo('explore'); }} className="text-blue-400 hover:text-blue-300 text-sm font-medium flex items-center gap-1">
                   View all <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
@@ -1061,38 +1138,38 @@ Description: ${subForm.description || 'None'}
             </div>
 
             {dbLoading ? (
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-    {Array.from({ length: 6 }).map((_, i) => (
-      <div
-        key={i}
-        className="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 animate-pulse space-y-4"
-      >
-        <div className="flex items-center justify-between">
-          <div className="h-10 w-10 rounded-xl bg-slate-800" />
-          <div className="h-6 w-20 rounded-full bg-slate-800" />
-        </div>
-        <div className="h-5 w-3/4 rounded bg-slate-800" />
-        <div className="h-4 w-1/2 rounded bg-slate-800" />
-        <div className="flex gap-2 pt-2">
-          <div className="h-6 w-24 rounded-full bg-slate-800" />
-          <div className="h-6 w-16 rounded-full bg-slate-800" />
-        </div>
-        <div className="h-10 w-full rounded-xl bg-slate-800 mt-4" />
-      </div>
-    ))}
-  </div>
-) : filteredOpps.length === 0 ? (
-  <div className="text-center py-20 bg-slate-900/40 border border-slate-800 rounded-2xl">
-    <Search className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-    <h3 className="text-lg font-semibold text-white mb-1">No matching opportunities found</h3>
-    <p className="text-slate-400 text-sm mb-4">Try clearing some filters or searching a different keyword.</p>
-    <button onClick={resetFilters} className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium">Reset Filters</button>
-  </div>
-) : (
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-    {filteredOpps.map((opp) => <OpportunityCard key={opp.id} opp={opp} />)}
-  </div>
-)}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 animate-pulse space-y-4"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="h-10 w-10 rounded-xl bg-slate-800" />
+                      <div className="h-6 w-20 rounded-full bg-slate-800" />
+                    </div>
+                    <div className="h-5 w-3/4 rounded bg-slate-800" />
+                    <div className="h-4 w-1/2 rounded bg-slate-800" />
+                    <div className="flex gap-2 pt-2">
+                      <div className="h-6 w-24 rounded-full bg-slate-800" />
+                      <div className="h-6 w-16 rounded-full bg-slate-800" />
+                    </div>
+                    <div className="h-10 w-full rounded-xl bg-slate-800 mt-4" />
+                  </div>
+                ))}
+              </div>
+            ) : filteredOpps.length === 0 ? (
+              <div className="text-center py-20 bg-slate-900/40 border border-slate-800 rounded-2xl">
+                <Search className="w-10 h-10 text-slate-600 mx-auto mb-3" />
+                <h3 className="text-lg font-semibold text-white mb-1">No matching opportunities found</h3>
+                <p className="text-slate-400 text-sm mb-4">Try clearing some filters or searching a different keyword.</p>
+                <button onClick={resetFilters} className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium">Reset Filters</button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredOpps.map((opp) => <OpportunityCard key={opp.id} opp={opp} />)}
+              </div>
+            )}
           </div>
         )}
 
@@ -1103,7 +1180,7 @@ Description: ${subForm.description || 'None'}
           const isSaved = savedIds?.includes(selectedOpp.id);
           return (
             <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
-              <button onClick={() => setPage('explore')} className="text-slate-400 hover:text-white text-sm mb-6 inline-flex items-center gap-1">← Back to Opportunities</button>
+              <button onClick={() => navigateTo('explore')} className="text-slate-400 hover:text-white text-sm mb-6 inline-flex items-center gap-1">← Back to Opportunities</button>
               <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
                   <div className="flex items-start gap-4">
@@ -1137,7 +1214,7 @@ Description: ${subForm.description || 'None'}
                   <button onClick={() => { navigator.clipboard?.writeText(selectedOpp.official_url); notify('Official link copied to clipboard!'); }} className="px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 text-sm inline-flex items-center gap-2">
                     <Share2 className="w-4 h-4" /> Share
                   </button>
-                  <button onClick={() => setShowReportModal(true)} className="px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 hover:bg-rose-500/20 text-sm inline-flex items-center gap-2">
+                  <button onClick={openReportModal} className="px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 hover:bg-rose-500/20 text-sm inline-flex items-center gap-2">
                     <Flag className="w-4 h-4" /> Report Issue
                   </button>
                 </div>
@@ -1147,19 +1224,19 @@ Description: ${subForm.description || 'None'}
                     <h2 className="text-white font-semibold text-lg mb-2">About This Opportunity</h2>
                     <p className="leading-relaxed">{selectedOpp.description}</p>
                   </div>
-                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-950/60 border border-slate-800 rounded-2xl p-5">
-  <div><span className="text-slate-500 block text-xs">Application Deadline</span><strong className="text-white">{selectedOpp.deadline || 'Check official site'}</strong></div>
-  <div><span className="text-slate-500 block text-xs">Category</span><strong className="text-white">{selectedOpp.category || 'Hackathon'}</strong></div>
-  <div><span className="text-slate-500 block text-xs">Location / Mode</span><strong className="text-white">{selectedOpp.mode || 'Online'}</strong></div>
-  <div><span className="text-slate-500 block text-xs">Fee / Cost</span><strong className="text-white">{selectedOpp.fee || 'Free'}</strong></div>
-  <div><span className="text-slate-500 block text-xs">Education Level</span><strong className="text-white">{selectedOpp.education_level || 'Open to all students'}</strong></div>
-  <div><span className="text-slate-500 block text-xs">Last Verified</span><strong className="text-white">{selectedOpp.created_at ? new Date(selectedOpp.created_at).toLocaleDateString() : 'Verified'}</strong></div>
-</div>
-<div>
-  <h2 className="text-white font-semibold text-lg mb-2">Eligibility Criteria</h2>
-  <p className="mb-2">{selectedOpp.eligibility || selectedOpp.education_level || 'Open to all students. Check the official site for full rules.'}</p>
-  <p className="text-xs text-slate-500">Note: Final eligibility is always determined by the official organizer.</p>
-</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-950/60 border border-slate-800 rounded-2xl p-5">
+                    <div><span className="text-slate-500 block text-xs">Application Deadline</span><strong className="text-white">{selectedOpp.deadline || 'Check official site'}</strong></div>
+                    <div><span className="text-slate-500 block text-xs">Category</span><strong className="text-white">{selectedOpp.category || 'Hackathon'}</strong></div>
+                    <div><span className="text-slate-500 block text-xs">Location / Mode</span><strong className="text-white">{selectedOpp.mode || 'Online'}</strong></div>
+                    <div><span className="text-slate-500 block text-xs">Fee / Cost</span><strong className="text-white">{selectedOpp.fee || 'Free'}</strong></div>
+                    <div><span className="text-slate-500 block text-xs">Education Level</span><strong className="text-white">{selectedOpp.education_level || 'Open to all students'}</strong></div>
+                    <div><span className="text-slate-500 block text-xs">Last Verified</span><strong className="text-white">{selectedOpp.created_at ? new Date(selectedOpp.created_at).toLocaleDateString() : 'Verified'}</strong></div>
+                  </div>
+                  <div>
+                    <h2 className="text-white font-semibold text-lg mb-2">Eligibility Criteria</h2>
+                    <p className="mb-2">{selectedOpp.eligibility || selectedOpp.education_level || 'Open to all students. Check the official site for full rules.'}</p>
+                    <p className="text-xs text-slate-500">Note: Final eligibility is always determined by the official organizer.</p>
+                  </div>
                 </div>
               </div>
 
@@ -1170,12 +1247,12 @@ Description: ${subForm.description || 'None'}
                     <p className="text-slate-400 text-xs mb-4">Let our moderators know if a link, deadline, or eligibility detail is outdated.</p>
                     <textarea value={reportText} onChange={(e) => setReportText(e.target.value)} rows={4} placeholder="Describe what needs to be updated..." className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-white mb-4 focus:outline-none focus:border-blue-500" />
                     <div className="flex justify-end gap-2">
-                      <button onClick={() => setShowReportModal(false)} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm">Cancel</button>
+                      <button onClick={closeReportModal} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm">Cancel</button>
                       <button onClick={() => {
                         if (!reportText.trim()) return;
                         setReports((prev) => [{ id: `rep-${Date.now()}`, oppTitle: selectedOpp.title, message: reportText, date: new Date().toISOString().split('T')[0] }, ...prev]);
                         setReportText('');
-                        setShowReportModal(false);
+                        closeReportModal();
                         notify('Report submitted for review!');
                       }} className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium">Submit Report</button>
                     </div>
@@ -1189,39 +1266,36 @@ Description: ${subForm.description || 'None'}
         {/* --- STUDENT DASHBOARD --- */}
         {page === 'dashboard' && (
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
-           <div className="bg-gradient-to-r from-blue-900/40 to-purple-900/40 border border-blue-500/20 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-  <div>
-    <h1 className="text-2xl sm:text-3xl font-bold text-white">
-      Welcome back, {user ? (profile.name || user.email.split('@')[0]) : 'Guest'}
-    </h1>
-    <p className="text-slate-300 text-sm mt-1">
-      {profile.education} • {profile.academicYear} • {profile.fieldOfStudy}
-    </p>
-  </div>
-  <div className="flex flex-wrap items-center gap-3 self-start sm:self-center">
-    <span className="text-xs px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700 text-slate-300">
-      {user ? user.email : 'Not Logged In'}
-    </span>
-    {user ? (
-      <button
-        onClick={() => supabase.auth.signOut()}
-        className="text-xs px-3 py-1.5 rounded-full font-medium bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition"
-      >
-        Log Out
-      </button>
-    ) : (
-      <button
-        onClick={() => {
-          setAuthMessage('Log in to access your profile and saved opportunities.');
-          setShowAuthModal(true);
-        }}
-        className="text-xs px-3 py-1.5 rounded-full font-medium bg-blue-600 hover:bg-blue-500 text-white transition"
-      >
-        Log In
-      </button>
-    )}
-  </div>
-</div>
+            <div className="bg-gradient-to-r from-blue-900/40 to-purple-900/40 border border-blue-500/20 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold text-white">
+                  Welcome back, {user ? (profile.name || user.email.split('@')[0]) : 'Guest'}
+                </h1>
+                <p className="text-slate-300 text-sm mt-1">
+                  {profile.education} • {profile.academicYear} • {profile.fieldOfStudy}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 self-start sm:self-center">
+                <span className="text-xs px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700 text-slate-300">
+                  {user ? user.email : 'Not Logged In'}
+                </span>
+                {user ? (
+                  <button
+                    onClick={() => supabase.auth.signOut()}
+                    className="text-xs px-3 py-1.5 rounded-full font-medium bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition"
+                  >
+                    Log Out
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => openAuthModal('Log in to access your profile and saved opportunities.')}
+                    className="text-xs px-3 py-1.5 rounded-full font-medium bg-blue-600 hover:bg-blue-500 text-white transition"
+                  >
+                    Log In
+                  </button>
+                )}
+              </div>
+            </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-1 bg-slate-900/70 border border-slate-800 rounded-2xl p-6 space-y-4">
@@ -1253,11 +1327,11 @@ Description: ${subForm.description || 'None'}
                     <input value={profile.fieldOfStudy} onChange={(e) => setProfile({ ...profile, fieldOfStudy: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white" />
                   </div>
                   <button
-  onClick={handleSaveProfile}
-  className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 rounded-xl transition"
->
-  Save Profile
-</button>
+                    onClick={handleSaveProfile}
+                    className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 rounded-xl transition"
+                  >
+                    Save Profile
+                  </button>
                 </div>
               </div>
 
@@ -1419,133 +1493,134 @@ Description: ${subForm.description || 'None'}
             </a>
           </div>
           <div className="flex flex-wrap gap-4">
-            <button onClick={() => setPage('explore')} className="hover:text-slate-300">Explore</button>
-            <button onClick={() => setPage('suggest')} className="hover:text-slate-300">Suggest an Opportunity</button>
-            <button onClick={() => setPage('dashboard')} className="hover:text-slate-300">Dashboard</button>
+            <button onClick={() => navigateTo('explore')} className="hover:text-slate-300">Explore</button>
+            <button onClick={() => navigateTo('suggest')} className="hover:text-slate-300">Suggest an Opportunity</button>
+            <button onClick={() => navigateTo('dashboard')} className="hover:text-slate-300">Dashboard</button>
           </div>
         </div>
       </footer>
       <Analytics />
+
       {showAuthModal && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-    <div className="relative w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl">
-      {/* Cut / Close button */}
-      <button
-        onClick={() => setShowAuthModal(false)}
-        className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
-        aria-label="Close login popup"
-      >
-        <X className="w-5 h-5" />
-      </button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="relative w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl">
+            <button
+              onClick={closeAuthModal}
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              aria-label="Close login popup"
+            >
+              <X className="w-5 h-5" />
+            </button>
 
-      <h2 className="text-xl font-bold text-white mb-1">
-        {authMode === 'login' ? 'Welcome Back' : 'Create an Account'}
-      </h2>
-      <p className="text-sm text-slate-400 mb-5">
-        {authMessage || 'Log in to bookmark opportunities and access them anytime.'}
-      </p>
+            <h2 className="text-xl font-bold text-white mb-1">
+              {authMode === 'login' ? 'Welcome Back' : 'Create an Account'}
+            </h2>
+            <p className="text-sm text-slate-400 mb-5">
+              {authMessage || 'Log in to bookmark opportunities and access them anytime.'}
+            </p>
 
-      <form onSubmit={handleAuthSubmit} className="space-y-4">
-        <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">Email</label>
-          <input
-            type="email"
-            required
-            value={authEmail}
-            onChange={(e) => setAuthEmail(e.target.value)}
-            placeholder="you@example.com"
-            className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
-          />
+            <form onSubmit={handleAuthSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Email</label>
+                <input
+                  type="email"
+                  required
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Password</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              {authError && (
+                <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+                  {authError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 py-2.5 text-sm font-semibold text-white transition disabled:opacity-60"
+              >
+                {authLoading ? 'Please wait...' : authMode === 'login' ? 'Log In' : 'Sign Up'}
+              </button>
+            </form>
+            {authMode === 'login' && (
+              <div className="mt-3 text-center">
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  className="text-xs text-blue-400 hover:text-blue-300 transition"
+                >
+                  Forgot password?
+                </button>
+              </div>
+            )}
+
+            <p className="mt-4 text-center text-xs text-slate-400">
+              {authMode === 'login' ? "Don't have an account? " : 'Already have an account? '}
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode(authMode === 'login' ? 'signup' : 'login');
+                  setAuthError('');
+                }}
+                className="text-blue-400 hover:text-blue-300 font-medium"
+              >
+                {authMode === 'login' ? 'Sign up' : 'Log in'}
+              </button>
+            </p>
+          </div>
         </div>
-        <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">Password</label>
-          <input
-            type="password"
-            required
-            minLength={6}
-            value={authPassword}
-            onChange={(e) => setAuthPassword(e.target.value)}
-            placeholder="••••••••"
-            className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
-          />
+      )}
+
+      {showResetModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
+            <h2 className="text-xl font-bold text-white">Set New Password</h2>
+            <p className="mt-1 text-sm text-slate-400">
+              Enter a new password for your account.
+            </p>
+            <form onSubmit={handleUpdatePassword} className="mt-4 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">
+                  New Password
+                </label>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Minimum 6 characters"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                  required
+                />
+              </div>
+              {resetError && (
+                <p className="text-xs text-red-400">{resetError}</p>
+              )}
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-blue-600 hover:bg-blue-500 py-2.5 text-sm font-semibold text-white transition"
+              >
+                Update Password
+              </button>
+            </form>
+          </div>
         </div>
-
-        {authError && (
-          <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
-            {authError}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={authLoading}
-          className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 py-2.5 text-sm font-semibold text-white transition disabled:opacity-60"
-        >
-          {authLoading ? 'Please wait...' : authMode === 'login' ? 'Log In' : 'Sign Up'}
-        </button>
-      </form>
-      {authMode === 'login' && (
-  <div className="mt-3 text-center">
-    <button
-      type="button"
-      onClick={handleForgotPassword}
-      className="text-xs text-blue-400 hover:text-blue-300 transition"
-    >
-      Forgot password?
-    </button>
-  </div>
-)}
-
-      <p className="mt-4 text-center text-xs text-slate-400">
-        {authMode === 'login' ? "Don't have an account? " : 'Already have an account? '}
-        <button
-          type="button"
-          onClick={() => {
-            setAuthMode(authMode === 'login' ? 'signup' : 'login');
-            setAuthError('');
-          }}
-          className="text-blue-400 hover:text-blue-300 font-medium"
-        >
-          {authMode === 'login' ? 'Sign up' : 'Log in'}
-        </button>
-      </p>
-    </div>
-  </div>
-)}
-{showResetModal && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-    <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-      <h2 className="text-xl font-bold text-white">Set New Password</h2>
-      <p className="mt-1 text-sm text-slate-400">
-        Enter a new password for your account.
-      </p>
-      <form onSubmit={handleUpdatePassword} className="mt-4 space-y-4">
-        <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">
-            New Password
-          </label>
-          <input
-            type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="Minimum 6 characters"
-            className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
-            required
-          />
-        </div>
-        {resetError && (
-          <p className="text-xs text-red-400">{resetError}</p>
-        )}
-        <button
-          type="submit"
-          className="w-full rounded-xl bg-blue-600 hover:bg-blue-500 py-2.5 text-sm font-semibold text-white transition"
-        >
-          Update Password
-        </button>
-      </form>
-    </div>
-  </div>
-)}
+      )}
     </div>
   );
 }
